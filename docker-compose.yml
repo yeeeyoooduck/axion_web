@@ -1,0 +1,97 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: axion-redis
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: axion-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-axion}
+      POSTGRES_USER: ${POSTGRES_USER:-axion}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-axion}
+    volumes:
+      - axion_pg:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+
+  api:
+    container_name: axion-api
+    build: .
+    env_file:
+      - .env
+    environment:
+      PYTHONIOENCODING: utf-8
+      LANG: C.UTF-8
+      ENV: ${ENV:-dev}
+      AUTH_SECRET: ${AUTH_SECRET:-change-me-before-production}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-axion}:${POSTGRES_PASSWORD:-axion}@postgres:5432/${POSTGRES_DB:-axion}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://localhost:3000,http://localhost:8080}
+    depends_on:
+      - redis
+      - postgres
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    command: uvicorn server.main:app --host 0.0.0.0 --port 8000
+
+  worker:
+    container_name: axion-worker
+    build: .
+    env_file:
+      - .env
+    environment:
+      PYTHONIOENCODING: utf-8
+      LANG: C.UTF-8
+      ENV: ${ENV:-dev}
+      AUTH_SECRET: ${AUTH_SECRET:-change-me-before-production}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-axion}:${POSTGRES_PASSWORD:-axion}@postgres:5432/${POSTGRES_DB:-axion}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    depends_on:
+      - redis
+      - postgres
+    volumes:
+      - .:/app
+    command: celery -A core.celery_app worker -l INFO --concurrency=1 --prefetch-multiplier=1
+
+  beat:
+    container_name: axion-beat
+    build: .
+    env_file:
+      - .env
+    environment:
+      PYTHONIOENCODING: utf-8
+      LANG: C.UTF-8
+      ENV: ${ENV:-dev}
+      AUTH_SECRET: ${AUTH_SECRET:-change-me-before-production}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-axion}:${POSTGRES_PASSWORD:-axion}@postgres:5432/${POSTGRES_DB:-axion}
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/0
+    depends_on:
+      - redis
+      - postgres
+    volumes:
+      - .:/app
+    command: celery -A core.celery_app beat -l INFO
+
+  web:
+    container_name: axion-web
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8000
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+volumes:
+  axion_pg:

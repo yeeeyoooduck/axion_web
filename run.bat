@@ -1,0 +1,3 @@
+@echo off
+echo Starting AXION (api, worker, beat, web)...
+docker compose up --build

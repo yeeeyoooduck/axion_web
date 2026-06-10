@@ -1,0 +1,56 @@
+# Environment & secrets
+.env*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Celery
+celerybeat-schedule
+celerybeat-schedule.*
+
+# ML / checkpoints (large binaries)
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.pb
+
+# Node
+node_modules/
+
+# Logs & temp
+*.log
+logs/
+*.tmp
+*.temp
+.cache/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors (optional local overrides)
+.idea/
+
+# Jupyter
+.ipynb_checkpoints/
